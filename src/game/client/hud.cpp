@@ -140,6 +140,7 @@ static constexpr HudScaleInfo HUD_SCALE_INFO[] = {
 };
 
 extern globalvars_t *gpGlobals;
+extern bool g_bIsConnected;
 
 ConVar cl_bhopcap("cl_bhopcap", "2", FCVAR_BHL_ARCHIVE, "Enables/disables bhop speed cap, '2' - detect automatically");
 ConVar hud_color("hud_color", "255 160 0", FCVAR_BHL_ARCHIVE, "Main color of HUD elements");
@@ -755,6 +756,9 @@ void CHud::Frame(double time)
 		i();
 		m_NextFrameQueue.pop();
 	}
+
+	if ( CRichPresenceManager::GetInstance() )
+		CRichPresenceManager::GetInstance()->UpdatePresence( time );
 }
 
 void CHud::Shutdown()

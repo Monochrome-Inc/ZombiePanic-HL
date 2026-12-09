@@ -5163,7 +5163,7 @@ void CBasePlayer::Spawn(void)
 	pev->takedamage = DAMAGE_AIM;
 	pev->solid = SOLID_SLIDEBOX;
 	pev->movetype = MOVETYPE_WALK;
-	pev->max_health = pev->health;
+	pev->max_health = GetMaxHealth();
 	pev->flags &= FL_PROXY; // keep proxy flag set by engine, clear others
 	pev->flags |= FL_CLIENT;
 	// Set or remove zombie player flag

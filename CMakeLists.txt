@@ -524,6 +524,8 @@ target_include_directories( client PRIVATE
 	${UPDATER_INCLUDE_PATHS}
 	# Image converting, used by Workshop
 	${CMAKE_CURRENT_SOURCE_DIR}/external/spectra
+	# Dialog support
+	${CMAKE_CURRENT_SOURCE_DIR}/external/dialog
 )
 
 target_compile_definitions( client PRIVATE
@@ -579,6 +581,13 @@ else()
 	find_package( OpenGL REQUIRED )
 endif()
 
+# Dialog Library
+if( WIN32 )
+	set( DIALOG_BOT "${CMAKE_CURRENT_SOURCE_DIR}/external/dialog/dialog_bot_mt.lib" )
+else()
+	set( DIALOG_BOT	"${CMAKE_CURRENT_SOURCE_DIR}/external/dialog/dialog_bot.so" )
+endif()
+
 # Link with dependencies
 target_link_libraries( client
 	${GAME_COMMON_LIBS}
@@ -589,6 +598,7 @@ target_link_libraries( client
 	pcre
 	semver
 	nlohmann_json
+	${DIALOG_BOT}
 	#DevIL
 	#IL
 	#ILU

@@ -7,14 +7,18 @@ class CRichPresenceManager
 {
 public:
 	CRichPresenceManager();
+	~CRichPresenceManager();
 
 	static CRichPresenceManager *GetInstance();
-	void UpdatePresence();
+	void UpdatePresence( double delta );
 	void Reset();
+	void ClearRichPresence();
+	void SetRichPresence( const char *szIcon, const char *szState, const char *szDetails );
 
 private:
 	char m_szLevelName[64];
 	int m_iCurrentRounds;
+	double m_LastTimeCheck = 0.0f;
 };
 
 #endif

@@ -7,7 +7,13 @@
 #include "hud.h"
 #include "rp_manager.h"
 
+// Steam API Support
 #include "steam/steam_api.h"
+// Dialog Support
+#define DIALOG_BOT_USE_STATIC
+#include <dialog_bot.hpp>
+
+static dialog::Bot *dialog_bot = nullptr;
 
 struct StringTable_s
 {
@@ -28,7 +34,10 @@ StringTable_s OfficialMaps[] = {
 	{ "haunted", "Haunted" },
 	{ "industry", "Industry" },
 	{ "santeria", "Santeria" },
-	{ "thelabs", "The Labs" }
+	{ "thelabs", "The Labs" },
+	{ "hotel", "Hotel" },
+	{ "keretti", "Keretti" },
+	{ "mansion", "Mansion" }
 };
 
 const char *GetGameMode( const char *szMap )
@@ -76,8 +85,17 @@ CRichPresenceManager *g_RPManagerInstance = nullptr;
 
 CRichPresenceManager::CRichPresenceManager()
 {
+	dialog_bot = new dialog::Bot( "chat.wuffesan.com", "YOUR_USER_TOKEN" );
+	dialog_bot->app( "9328D55CED2A" );
 	g_RPManagerInstance = this;
 	Reset();
+}
+
+CRichPresenceManager::~CRichPresenceManager()
+{
+	ClearRichPresence();
+	if ( dialog_bot ) delete dialog_bot;
+	dialog_bot = nullptr;
 }
 
 CRichPresenceManager *CRichPresenceManager::GetInstance()
@@ -89,10 +107,49 @@ void CRichPresenceManager::Reset()
 {
 	m_szLevelName[0] = 0;
 	m_iCurrentRounds = -1;
+	m_LastTimeCheck = 0.0;
 }
 
-void CRichPresenceManager::UpdatePresence()
+void CRichPresenceManager::ClearRichPresence()
 {
+	if ( dialog_bot )
+	{
+		// Make sure we are authorized so we can clear our activity.
+		dialog_bot->AuthUser( dialog_bot->getClientKey( "Zombie Panic!" ) );
+		dialog_bot->clearActivity();
+	}
+}
+
+void CRichPresenceManager::SetRichPresence( const char *szIcon, const char *szState, const char *szDetails )
+{
+	if ( dialog_bot )
+	{
+		// Make sure we are authorized, always.
+		dialog_bot->AuthUser( dialog_bot->getClientKey( "Zombie Panic!" ) );
+
+		dialog::json activity;
+		activity["type"] = "playing";
+		activity["name"] = "Zombie Panic!";
+		activity["icon"] = szIcon;
+		activity["details"] = szDetails;
+		activity["state"] = szState;
+		activity["clear"] = false;
+		dialog_bot->setActivity( activity );
+	}
+}
+
+void CRichPresenceManager::UpdatePresence( double delta )
+{
+	// Notify the app client we are alive, but only after 1 second
+	if ( m_LastTimeCheck <= 0.0 )
+	{
+		m_LastTimeCheck = 1.0;
+		if ( dialog_bot )
+			dialog_bot->NotifyAppClient();
+	}
+	else
+		m_LastTimeCheck -= delta;
+
 	char buf[64];
 	buf[0] = 0;
 	V_FileBase( gEngfuncs.pfnGetLevelName(), buf, sizeof(buf) );
@@ -122,21 +179,23 @@ void CRichPresenceManager::UpdatePresence()
 	m_iCurrentRounds = gHUD.m_MapRounds;
 	V_strcpy_safe( m_szLevelName, buf );
 
+	const char *szGameMode = GetGameMode( m_szLevelName );
+	const char *szMap = GetMapName( m_szLevelName );
+	char szBuffState[32];
+	Q_snprintf( szBuffState, sizeof( szBuffState ), "Round %i", gHUD.m_MapRounds );
+
+	char szBuffDetails[32];
+	Q_snprintf( szBuffDetails, sizeof( szBuffDetails ), "%s: %s", szGameMode, szMap );
+
 	// Steam Rich Presence
 	if ( GetSteamAPI() )
 	{
 		// Set our round state
-		char szBuffer[32];
-		Q_snprintf( szBuffer, sizeof( szBuffer ), "Round %i", gHUD.m_MapRounds );
-		GetSteamAPI()->SteamFriends()->SetRichPresence( "zp:rounds", szBuffer );
+		GetSteamAPI()->SteamFriends()->SetRichPresence( "zp:rounds", szBuffState );
 
-		const char *szGameMode = GetGameMode( m_szLevelName );
-		const char *szMap = GetMapName( m_szLevelName );
-
-		//V_strcpy_safe( szBuffer, "%game:map_name%" );
-		//V_strcpy_safe( szBuffer, "%game:raw_map_name%" );
-		Q_snprintf( szBuffer, sizeof( szBuffer ), "%s: %s", szGameMode, szMap );
-		GetSteamAPI()->SteamFriends()->SetRichPresence( "zp:info", szBuffer );
+		//V_strcpy_safe( szBuffDetails, "%game:map_name%" );
+		//V_strcpy_safe( szBuffDetails, "%game:raw_map_name%" );
+		GetSteamAPI()->SteamFriends()->SetRichPresence( "zp:info", szBuffDetails );
 
 		// Apply our presence
 		GetSteamAPI()->SteamFriends()->SetRichPresence( "steam_display", bNotConnected ? "#HL_RP_MainMenu" : "#HL_RP_TeamplayUnknown" );
@@ -147,4 +206,7 @@ void CRichPresenceManager::UpdatePresence()
 
 	// Discord Rich Presence
 	// NOTE: Should we add it?
+
+	// Dialog Rich Presence
+	SetRichPresence( bNotConnected ? "game_icon" : m_szLevelName, bNotConnected ? "Main Menu" : szBuffState, bNotConnected ? "" : szBuffDetails );
 }

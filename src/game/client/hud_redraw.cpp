@@ -62,9 +62,6 @@ void CHud::Think(void)
 	m_Rainbow.Think();
 	CResults::Get().Think();
 
-	if ( CRichPresenceManager::GetInstance() )
-		CRichPresenceManager::GetInstance()->UpdatePresence();
-
 	int newfov;
 
 	for (CHudElem *i : m_HudList)

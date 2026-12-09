@@ -47,6 +47,7 @@
 #include "steam/steam_api.h"
 #include "gameui/gameui_viewport.h"
 #include "zp/zp_apicallback.h"
+#include "rp_manager.h"
 
 // Music manager
 #include "zp/music/music_manager.h"
@@ -543,6 +544,8 @@ void CL_DLLEXPORT HUD_Shutdown(void)
 	CClientOpenGL::Get().Shutdown();
 	CEnginePatches::Get().Shutdown();
 	console::HudPostShutdown();
+
+	CRichPresenceManager::GetInstance()->ClearRichPresence();
 
 #if defined(PLATFORM_WINDOWS) && defined(_DEBUG)
 	void Win_ValidateHeap(const std::function<void(const char *)> &logfn);
