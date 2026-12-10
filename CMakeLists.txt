@@ -585,7 +585,7 @@ endif()
 if( WIN32 )
 	set( DIALOG_BOT "${CMAKE_CURRENT_SOURCE_DIR}/external/dialog/dialog_bot_mt.lib" )
 else()
-	set( DIALOG_BOT	"${CMAKE_CURRENT_SOURCE_DIR}/external/dialog/dialog_bot.so" )
+	set( DIALOG_BOT	"${CMAKE_CURRENT_SOURCE_DIR}/external/dialog/libdialog_bot.so" )
 endif()
 
 # Link with dependencies
